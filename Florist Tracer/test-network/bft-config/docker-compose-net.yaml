@@ -1,0 +1,254 @@
+x-orderer-common: &orderer-common
+  image: hyperledger/fabric-orderer:latest
+  environment:
+    - ORDERER_GENERAL_LOGLEVEL=info
+    - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+    - ORDERER_GENERAL_GENESISMETHOD=file
+    - ORDERER_GENERAL_GENESISFILE=/var/hyperledger/orderer/orderer.genesis.block
+    - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+    - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+    - ORDERER_GENERAL_TLS_ENABLED=true
+    - ORDERER_GENERAL_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+    - ORDERER_GENERAL_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+    - ORDERER_GENERAL_TLS_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+  working_dir: /opt/gopath/src/github.com/hyperledger/fabric
+  command: orderer
+  networks:
+    - fabric
+
+x-peer-common: &peer-common
+  image: hyperledger/fabric-peer:latest
+  volumes:
+    - /var/run/:/host/var/run/
+  networks:
+    - fabric
+
+services:
+  orderer.example.com:
+    <<: *orderer-common
+    container_name: orderer.example.com
+    volumes:
+      - ./crypto-config/ordererOrganizations/example.com/orderers/orderer.example.com/msp:/var/hyperledger/orderer/msp
+      - ./crypto-config/ordererOrganizations/example.com/orderers/orderer.example.com/tls:/var/hyperledger/orderer/tls
+      - ./system-genesis-block/genesis.block:/var/hyperledger/orderer/orderer.genesis.block
+    ports:
+      - 7050:7050
+
+  peer0.flowerfarm.example.com:
+    <<: *peer-common
+    container_name: peer0.flowerfarm.example.com
+    depends_on:
+      - orderer.example.com
+      - couchdb0
+    environment:
+      CORE_PEER_ID: peer0.flowerfarm.example.com
+      CORE_PEER_ADDRESS: peer0.flowerfarm.example.com:7051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:7051
+      CORE_PEER_CHAINCODEADDRESS: peer0.flowerfarm.example.com:7052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:7052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.flowerfarm.example.com:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.flowerfarm.example.com:7051
+      CORE_PEER_LOCALMSPID: FlowerFarmMSP
+      CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/peer/msp
+      CORE_PEER_TLS_ENABLED: "true"
+      CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/peer/tls/server.crt
+      CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
+      CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
+      CORE_LEDGER_STATE_STATEDATABASE: CouchDB
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couchdb0:5984
+      CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
+      CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: password
+      CORE_PEER_GOSSIP_USELEADERELECTION: "true"
+      CORE_PEER_GOSSIP_ORGLEADER: "false"
+    volumes:
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/peers/peer0.flowerfarm.example.com/msp:/etc/hyperledger/peer/msp
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/peers/peer0.flowerfarm.example.com/tls:/etc/hyperledger/peer/tls
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/users/Admin@flowerfarm.example.com/msp:/etc/hyperledger/peer/users/Admin@flowerfarm.example.com/msp
+    ports:
+      - 7051:7051
+      - 7052:7052
+
+  peer1.flowerfarm.example.com:
+    <<: *peer-common
+    container_name: peer1.flowerfarm.example.com
+    depends_on:
+      - orderer.example.com
+      - couchdb1
+    environment:
+      CORE_PEER_ID: peer1.flowerfarm.example.com
+      CORE_PEER_ADDRESS: peer1.flowerfarm.example.com:8051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:8051
+      CORE_PEER_CHAINCODEADDRESS: peer1.flowerfarm.example.com:8052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:8052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.flowerfarm.example.com:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer1.flowerfarm.example.com:8051
+      CORE_PEER_LOCALMSPID: FlowerFarmMSP
+      CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/peer/msp
+      CORE_PEER_TLS_ENABLED: "true"
+      CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/peer/tls/server.crt
+      CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
+      CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
+      CORE_LEDGER_STATE_STATEDATABASE: CouchDB
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couchdb1:5984
+      CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
+      CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: password
+      CORE_PEER_GOSSIP_USELEADERELECTION: "true"
+      CORE_PEER_GOSSIP_ORGLEADER: "false"
+    volumes:
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/peers/peer1.flowerfarm.example.com/msp:/etc/hyperledger/peer/msp
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/peers/peer1.flowerfarm.example.com/tls:/etc/hyperledger/peer/tls
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/users/Admin@flowerfarm.example.com/msp:/etc/hyperledger/peer/users/Admin@flowerfarm.example.com/msp
+    ports:
+      - 8051:8051
+      - 8052:8052
+
+  peer0.florist.example.com:
+    <<: *peer-common
+    container_name: peer0.florist.example.com
+    depends_on:
+      - orderer.example.com
+      - couchdb2
+    environment:
+      CORE_PEER_ID: peer0.florist.example.com
+      CORE_PEER_ADDRESS: peer0.florist.example.com:9051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:9051
+      CORE_PEER_CHAINCODEADDRESS: peer0.florist.example.com:9052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:9052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.florist.example.com:9051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.florist.example.com:9051
+      CORE_PEER_LOCALMSPID: FloristMSP
+      CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/peer/msp
+      CORE_PEER_TLS_ENABLED: "true"
+      CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/peer/tls/server.crt
+      CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
+      CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
+      CORE_LEDGER_STATE_STATEDATABASE: CouchDB
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couchdb2:5984
+      CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
+      CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: password
+      CORE_PEER_GOSSIP_USELEADERELECTION: "true"
+      CORE_PEER_GOSSIP_ORGLEADER: "false"
+    volumes:
+      - ./crypto-config/peerOrganizations/florist.example.com/peers/peer0.florist.example.com/msp:/etc/hyperledger/peer/msp
+      - ./crypto-config/peerOrganizations/florist.example.com/peers/peer0.florist.example.com/tls:/etc/hyperledger/peer/tls
+      - ./crypto-config/peerOrganizations/florist.example.com/users/Admin@florist.example.com/msp:/etc/hyperledger/peer/users/Admin@florist.example.com/msp
+    ports:
+      - 9051:9051
+      - 9052:9052
+
+  peer1.florist.example.com:
+    <<: *peer-common
+    container_name: peer1.florist.example.com
+    depends_on:
+      - orderer.example.com
+      - couchdb3
+    environment:
+      CORE_PEER_ID: peer1.florist.example.com
+      CORE_PEER_ADDRESS: peer1.florist.example.com:10051
+      CORE_PEER_LISTENADDRESS: 0.0.0.0:10051
+      CORE_PEER_CHAINCODEADDRESS: peer1.florist.example.com:10052
+      CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:10052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.florist.example.com:9051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer1.florist.example.com:10051
+      CORE_PEER_LOCALMSPID: FloristMSP
+      CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/peer/msp
+      CORE_PEER_TLS_ENABLED: "true"
+      CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/peer/tls/server.crt
+      CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/peer/tls/server.key
+      CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/peer/tls/ca.crt
+      CORE_LEDGER_STATE_STATEDATABASE: CouchDB
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couchdb3:5984
+      CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
+      CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: password
+      CORE_PEER_GOSSIP_USELEADERELECTION: "true"
+      CORE_PEER_GOSSIP_ORGLEADER: "false"
+    volumes:
+      - ./crypto-config/peerOrganizations/florist.example.com/peers/peer1.florist.example.com/msp:/etc/hyperledger/peer/msp
+      - ./crypto-config/peerOrganizations/florist.example.com/peers/peer1.florist.example.com/tls:/etc/hyperledger/peer/tls
+      - ./crypto-config/peerOrganizations/florist.example.com/users/Admin@florist.example.com/msp:/etc/hyperledger/peer/users/Admin@florist.example.com/msp
+    ports:
+      - 10051:10051
+      - 10052:10052
+
+  couchdb0:
+    container_name: couchdb0
+    image: couchdb:3.2
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=password
+    volumes:
+      - ./couchdb/couchdb0:/opt/couchdb/data
+    ports:
+      - 5984:5984
+    networks:
+      - fabric
+
+  couchdb1:
+    container_name: couchdb1
+    image: couchdb:3.2
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=password
+    volumes:
+      - ./couchdb/couchdb1:/opt/couchdb/data
+    ports:
+      - 6984:5984
+    networks:
+      - fabric
+
+  couchdb2:
+    container_name: couchdb2
+    image: couchdb:3.2
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=password
+    volumes:
+      - ./couchdb/couchdb2:/opt/couchdb/data
+    ports:
+      - 7984:5984
+    networks:
+      - fabric
+
+  couchdb3:
+    container_name: couchdb3
+    image: couchdb:3.2
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=password
+    volumes:
+      - ./couchdb/couchdb3:/opt/couchdb/data
+    ports:
+      - 8984:5984
+    networks:
+      - fabric
+
+  cli:
+    image: hyperledger/fabric-tools:latest
+    container_name: cli
+    tty: true
+    stdin_open: true
+    depends_on:
+      - orderer.example.com
+      - peer0.flowerfarm.example.com
+      - peer0.florist.example.com
+    environment:
+      - GOPATH=/opt/gopath
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_LOCALMSPID=FlowerFarmMSP
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/peer/tls/ca.crt
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/peer/users/Admin@flowerfarm.example.com/msp
+      - CORE_PEER_ADDRESS=peer0.flowerfarm.example.com:7051
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/peer/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/peer/tls/server.key
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    volumes:
+      - ./crypto-config:/etc/hyperledger/crypto-config
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/peers/peer0.flowerfarm.example.com/tls:/etc/hyperledger/peer/tls
+      - ./crypto-config/peerOrganizations/flowerfarm.example.com/users/Admin@flowerfarm.example.com/msp:/etc/hyperledger/peer/users/Admin@flowerfarm.example.com/msp
+      - ./channel-artifacts:/opt/gopath/src/github.com/hyperledger/fabric/peer/channel-artifacts
+    networks:
+      - fabric
+
+networks:
+  fabric:
+    external: false

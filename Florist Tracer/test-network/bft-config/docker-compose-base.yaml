@@ -1,0 +1,50 @@
+version: '3.8'
+
+networks:
+  fabric:
+    driver: bridge
+
+x-orderer-common: &orderer-common
+  image: hyperledger/fabric-orderer:latest
+  environment:
+    - ORDERER_GENERAL_LOGLEVEL=info
+    - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+    - ORDERER_GENERAL_GENESISMETHOD=file
+    - ORDERER_GENERAL_GENESISFILE=/var/hyperledger/orderer/orderer.genesis.block
+    - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+    - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+    - ORDERER_GENERAL_TLS_ENABLED=true
+    - ORDERER_GENERAL_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+    - ORDERER_GENERAL_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+    - ORDERER_GENERAL_TLS_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+  working_dir: /opt/gopath/src/github.com/hyperledger/fabric
+  command: orderer
+  networks:
+    - fabric
+
+x-peer-common: &peer-common
+  image: hyperledger/fabric-peer:latest
+  environment:
+    - CORE_PEER_ID=
+    - CORE_PEER_ADDRESS=
+    - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+    - CORE_PEER_CHAINCODEADDRESS=
+    - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+    - CORE_PEER_GOSSIP_BOOTSTRAP=
+    - CORE_PEER_GOSSIP_EXTERNALENDPOINT=
+    - CORE_PEER_LOCALMSPID=
+    - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/peer/msp
+    - CORE_PEER_TLS_ENABLED=true
+    - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/peer/tls/server.crt
+    - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/peer/tls/server.key
+    - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/peer/tls/ca.crt
+    - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+    - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=
+    - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=
+    - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=
+    - CORE_PEER_GOSSIP_USELEADERELECTION=true
+    - CORE_PEER_GOSSIP_ORGLEADER=false
+  volumes:
+    - /var/run/:/host/var/run/
+  networks:
+    - fabric
